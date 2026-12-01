@@ -15,3 +15,11 @@ export const signOutCurrent: typeof sb.signOutCurrent = () => impl().signOutCurr
 export const requestPasswordReset: typeof sb.requestPasswordReset = (e, r) => impl().requestPasswordReset(e, r);
 export const setPassword: typeof sb.setPassword = (p) => impl().setPassword(p);
 export const confirmEmailLink: typeof sb.confirmEmailLink = (l) => impl().confirmEmailLink(l);
+
+// Convite e primeiro acesso só existem no login próprio (Doca).
+export type { InviteResult, SetupResult } from "../pg/auth";
+export const getInviteEmail = async (t: string) => (isPostgres() ? pg.getInviteEmail(t) : null);
+export const acceptInvite = async (t: string, p: string): Promise<pg.InviteResult> => (isPostgres() ? pg.acceptInvite(t, p) : "invalid_link");
+export const setupAvailable = async () => (isPostgres() ? pg.setupAvailable() : false);
+export const setupFirstAdmin = async (a: Parameters<typeof pg.setupFirstAdmin>[0]): Promise<pg.SetupResult> =>
+  isPostgres() ? pg.setupFirstAdmin(a) : "error";

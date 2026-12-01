@@ -121,3 +121,54 @@ export async function resolveAdmin(): Promise<{ user: SessionUser | null; admin:
   if (!user) return { user: null, admin: false };
   return { user, admin: await core.isAdmin(db(), user.id) };
 }
+
+// ---------- convite (link copiado pelo admin) e primeiro acesso ----------
+
+/** E-mail do convite, se o link ainda vale. Não gasta o link. */
+export async function getInviteEmail(token: string): Promise<string | null> {
+  if (!token) return null;
+  return core.inviteEmail(db(), token).catch(() => null);
+}
+
+export type InviteResult = "ok" | "weak_password" | "invalid_link" | "error";
+
+/** Grava a senha do convite e já entra. */
+export async function acceptInvite(token: string, password: string): Promise<InviteResult> {
+  try {
+    const r = await core.acceptInvite(db(), token, password);
+    if (!r.ok) return r.reason;
+    await setSessionCookie(await core.createSession(db(), r.userId));
+    return "ok";
+  } catch (err) {
+    console.error(JSON.stringify({ level: "error", scope: "auth", action: "acceptInvite", msg: err instanceof Error ? err.message : String(err) }));
+    return "error";
+  }
+}
+
+/** Primeiro acesso: só com o banco sem nenhum usuário e SETUP_CODE configurado no servidor. */
+export async function setupAvailable(): Promise<boolean> {
+  if ((process.env.SETUP_CODE ?? "").length < 16) return false;
+  return !(await core.hasAnyUser(db()).catch(() => true));
+}
+
+export type SetupResult = "ok" | "wrong_code" | "weak_password" | "already_done" | "rate_limited" | "error";
+
+export async function setupFirstAdmin(a: { code: string; email: string; fullName: string; password: string }): Promise<SetupResult> {
+  try {
+    const key = `setup:${(await clientIp()) ?? "-"}`;
+    const { rows } = await db().query(
+      `select count(*)::int as n from login_attempts where key = $1 and not ok and at > now() - interval '15 minutes'`, [key]);
+    if ((rows[0] as { n: number }).n >= 5) return "rate_limited";
+    if (!core.setupCodeOk(a.code)) {
+      await db().query(`insert into login_attempts (key, ok) values ($1, false)`, [key]);
+      return "wrong_code";
+    }
+    const r = await core.createFirstAdmin(db(), a);
+    if (!r.ok) return r.reason;
+    await setSessionCookie(await core.createSession(db(), r.userId));
+    return "ok";
+  } catch (err) {
+    console.error(JSON.stringify({ level: "error", scope: "auth", action: "setup", msg: err instanceof Error ? err.message : String(err) }));
+    return "error";
+  }
+}

@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 
 /**
@@ -153,4 +153,99 @@ export async function changePassword(
 export async function isAdmin(db: Db, userId: string): Promise<boolean> {
   const { rows } = await db.query(`select is_admin($1) as a`, [userId]);
   return (rows[0] as { a: boolean } | undefined)?.a === true;
+}
+
+// ---------- cadastro feito pelo admin (sem e-mail: o admin copia o link do convite) ----------
+
+export type NewAccount = { email: string; fullName: string; company: string | null; isAdmin: boolean };
+
+/** Cria conta + perfil num único comando. Sem senha: o aluno cria a dele pelo link do convite. */
+export async function createAccount(db: Db, a: NewAccount): Promise<{ ok: true; id: string } | { ok: false; reason: "email_taken" }> {
+  try {
+    const { rows } = await db.query(
+      `with u as (insert into users (email) values ($1) returning id)
+       insert into profiles (id, full_name, company, is_admin) select id, $2, $3, $4 from u returning id`,
+      [normEmail(a.email), a.fullName, a.company, a.isAdmin],
+    );
+    return { ok: true, id: (rows[0] as { id: string }).id };
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") return { ok: false, reason: "email_taken" };
+    throw err;
+  }
+}
+
+/** Novo link de convite (vale INVITE_DAYS dias). Os links anteriores ainda não usados deixam de valer. */
+export async function createInviteToken(db: Db, userId: string, secret?: string): Promise<string | null> {
+  const { rows } = await db.query(`select 1 from users where id = $1 and disabled_at is null`, [userId]);
+  if (!rows.length) return null;
+  await db.query(`update auth_tokens set used_at = now() where user_id = $1 and purpose = 'invite' and used_at is null`, [userId]);
+  const token = newToken();
+  await db.query(
+    `insert into auth_tokens (token_hash, user_id, purpose, expires_at) values ($1, $2, 'invite', now() + make_interval(days => $3))`,
+    [hashToken(token, secret), userId, INVITE_DAYS],
+  );
+  return token;
+}
+
+/** Só olha o convite (a página do link não gasta o token: prévia do WhatsApp não estraga o convite). */
+export async function inviteEmail(db: Db, token: string, secret?: string): Promise<string | null> {
+  const { rows } = await db.query(
+    `select u.email from auth_tokens t join users u on u.id = t.user_id
+     where t.token_hash = $1 and t.purpose = 'invite' and t.used_at is null and t.expires_at > now() and u.disabled_at is null`,
+    [hashToken(token, secret)],
+  );
+  return (rows[0] as { email: string } | undefined)?.email ?? null;
+}
+
+/** Aceita o convite: confere a senha antes de gastar o link, grava a senha e devolve o usuário. */
+export async function acceptInvite(
+  db: Db, token: string, password: string, secret?: string,
+): Promise<{ ok: true; userId: string } | { ok: false; reason: "weak_password" | "invalid_link" }> {
+  if (password.length < 8 || password.length > 72) return { ok: false, reason: "weak_password" };
+  const userId = await consumeToken(db, token, "invite", secret);
+  if (!userId) return { ok: false, reason: "invalid_link" };
+  const hash = await bcrypt.hash(password, BCRYPT_COST);
+  await db.query(`update users set password_hash = $2, updated_at = now() where id = $1`, [userId, hash]);
+  await db.query(`delete from sessions where user_id = $1`, [userId]);
+  return { ok: true, userId };
+}
+
+/** Desativa (derruba as sessões) ou reativa. Ninguém desativa a própria conta. */
+export async function setDisabled(db: Db, adminId: string, userId: string, disabled: boolean): Promise<boolean> {
+  if (adminId === userId) return false;
+  const { rows } = await db.query(
+    `update users set disabled_at = case when $2 then coalesce(disabled_at, now()) else null end, updated_at = now()
+     where id = $1 returning id`,
+    [userId, disabled],
+  );
+  if (disabled) await db.query(`delete from sessions where user_id = $1`, [userId]);
+  return rows.length > 0;
+}
+
+// ---------- primeiro acesso: banco vazio, cria o primeiro admin com o código SETUP_CODE ----------
+
+export const hasAnyUser = async (db: Db) => (await db.query(`select exists (select 1 from users) as e`)).rows[0].e === true;
+
+export function setupCodeOk(given: string): boolean {
+  const want = process.env.SETUP_CODE ?? "";
+  if (want.length < 16) return false;
+  const h = (s: string) => createHmac("sha256", "kentro-setup").update(s).digest();
+  return timingSafeEqual(h(given), h(want));
+}
+
+/** Cria o primeiro admin já com senha. Só funciona com o banco sem nenhum usuário. */
+export async function createFirstAdmin(
+  db: Db, a: { email: string; fullName: string; password: string },
+): Promise<{ ok: true; userId: string } | { ok: false; reason: "weak_password" | "already_done" }> {
+  if (a.password.length < 8 || a.password.length > 72) return { ok: false, reason: "weak_password" };
+  const hash = await bcrypt.hash(a.password, BCRYPT_COST);
+  const { rows } = await db.query(
+    `with u as (
+       insert into users (email, password_hash, email_confirmed_at)
+       select $1, $2, now() where not exists (select 1 from users) returning id)
+     insert into profiles (id, full_name, is_admin) select id, $3, true from u returning id`,
+    [normEmail(a.email), hash, a.fullName],
+  );
+  const id = (rows[0] as { id: string } | undefined)?.id;
+  return id ? { ok: true, userId: id } : { ok: false, reason: "already_done" };
 }

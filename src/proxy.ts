@@ -3,7 +3,7 @@ import { refreshSession } from "@/lib/db/auth/proxy";
 
 // Renova a sessão a cada pedido e manda quem não entrou para /entrar (a lógica fica em src/lib/db).
 // É só a checagem otimista: cada página e ação confere o usuário de novo no servidor.
-const PUBLIC = ["/entrar", "/auth/", "/health"];
+const PUBLIC = ["/entrar", "/auth/", "/health", "/convite", "/primeiro-acesso"];
 
 export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC.some((p) => request.nextUrl.pathname.startsWith(p));
