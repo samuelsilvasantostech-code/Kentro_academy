@@ -5,3 +5,4 @@ export * from "./metrics";
 export * from "./writes";
 export * from "./migracao";
 export * from "./contas";
+export * from "./certificados";

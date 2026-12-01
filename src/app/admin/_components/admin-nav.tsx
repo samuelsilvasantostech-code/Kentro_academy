@@ -11,6 +11,7 @@ const TABS = [
   ["/admin/duvidas", "Dúvidas"],
   ["/admin/novidades", "Novidades"],
   ["/admin/cadastro", "Cadastro"],
+  ["/admin/certificados", "Certificados"],
 ] as const;
 
 export function AdminNav({ pending }: { pending: number }) {
