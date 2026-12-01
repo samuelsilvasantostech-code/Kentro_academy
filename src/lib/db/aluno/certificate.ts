@@ -39,3 +39,25 @@ export const getTrackStatuses = cache(async (): Promise<Map<string, TrackStatus>
   }));
   return new Map(entries);
 });
+
+/** Código de validação do certificado do aluno logado (só no Doca; no Supabase não existe). */
+export async function getCertificateCode(trackId: string): Promise<string | null> {
+  if (!isPostgres()) return null;
+  const { user } = await getMe();
+  return pg.certificateCode(user.id, trackId).catch(() => null);
+}
+
+/** Normaliza o que a pessoa digitou ("abcd-1234-ef56") para o formato salvo. */
+export function normalizeCertCode(raw: string): string | null {
+  const c = raw.toUpperCase().replace(/[^0-9A-F]/g, "");
+  return c.length === 12 ? c : null;
+}
+
+export const formatCertCode = (c: string) => c.match(/.{1,4}/g)!.join("-");
+
+/** Consulta pública (sem login). */
+export async function checkCertificate(raw: string): Promise<pg.CertificateCheck | null> {
+  const code = normalizeCertCode(raw);
+  if (!code || !isPostgres()) return null;
+  return pg.findCertificate(code).catch(() => null);
+}

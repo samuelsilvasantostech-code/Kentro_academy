@@ -27,7 +27,7 @@ async function expectError(sql, params, code) {
 before(async () => {
   db = new PGlite({ extensions: { unaccent, pgcrypto } });
   const applied = await runMigrations(adapter(), dir, () => {});
-  assert.deepEqual(applied, ["0001_inicial.sql", "0002_indices.sql"]);
+  assert.deepEqual(applied, ["0001_inicial.sql", "0002_indices.sql", "0003_certificado_codigo.sql"]);
   await db.exec(`
     insert into users (id, email, password_hash) values
       ('${ADMIN}', 'admin@kentro.com.br', '$2a$10$x'), ('${ALUNO}', 'aluno@empresa.com.br', '$2a$10$y'),
@@ -97,6 +97,13 @@ test("certificado só com a trilha concluída, e é para sempre", async () => {
   await q(`update lessons set published = false where id = 'rascunhoxxx'`);
   const [{ c3 }] = await q(`select issue_certificate($1, 'atendente') c3`, [ALUNO]);
   assert.equal(c3, null);
+  // Código de validação: 12 caracteres hexadecimais, único por certificado.
+  const [{ code }] = await q(`select code from track_certificates where user_id = $1 and track_id = 'atendente'`, [OUTRO]);
+  assert.match(code, /^[0-9A-F]{12}$/);
+  const pub = await q(`select coalesce(nullif(trim(p.full_name), ''), 'Aluno Kentro') as name, t.name as track
+    from track_certificates c join tracks t on t.id = c.track_id left join profiles p on p.id = c.user_id where c.code = $1`, [code]);
+  assert.equal(pub.length, 1);
+  assert.equal((await q(`select 1 from track_certificates where code = 'FFFFFFFFFFFF'`)).length, 0);
 });
 
 test("funções de admin recusam quem não é admin", async () => {

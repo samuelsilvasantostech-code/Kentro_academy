@@ -260,3 +260,23 @@ export async function loadPublishedTexts(ids?: string[]): Promise<Map<string, st
 export const probeLearningFeatures = async () => true;
 export const probeTranscripts = async () => true;
 export const probeLessonTexts = async () => true;
+
+// ---------- validação pública do certificado ----------
+export async function certificateCode(userId: string, trackId: string): Promise<string | null> {
+  const r = await one<{ code: string }>(`select code from track_certificates where user_id = $1 and track_id = $2`, [userId, trackId]);
+  return r?.code ?? null;
+}
+
+export type CertificateCheck = { name: string; track: string; issued_at: string };
+
+/** Página pública: só nome, trilha e data. Nada de e-mail ou outros dados do aluno. */
+export async function findCertificate(code: string): Promise<CertificateCheck | null> {
+  return one<CertificateCheck>(
+    `select coalesce(nullif(trim(p.full_name), ''), 'Aluno Kentro') as name, t.name as track, c.issued_at
+     from track_certificates c
+     join tracks t on t.id = c.track_id
+     left join profiles p on p.id = c.user_id
+     where c.code = $1`,
+    [code],
+  );
+}

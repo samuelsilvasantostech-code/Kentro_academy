@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCatalog, getMe, getTrackStatuses } from "@/lib/db/aluno";
+import { formatCertCode, getCertificateCode } from "@/lib/db/aluno/certificate";
+import { headers } from "next/headers";
 import { Ico } from "@/components/ico";
 import { PrintButton } from "./print-button";
 import { nextTrack } from "@/lib/next-track";
@@ -11,6 +13,14 @@ export const metadata: Metadata = { title: "Certificado" };
 
 const dateBR = (iso: string | null) =>
   new Date(iso ?? Date.now()).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
+
+/** Endereço do site para imprimir no certificado: NEXT_PUBLIC_SITE_URL ou o host da visita. */
+async function siteUrl(): Promise<string> {
+  const fixed = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  if (fixed) return fixed;
+  const h = await headers();
+  return `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "kentroacademy.kentro.com.br"}`;
+}
 
 export default async function Certificado({ params }: { params: Promise<{ trilha: string }> }) {
   const { trilha } = await params;
@@ -45,13 +55,16 @@ export default async function Certificado({ params }: { params: Promise<{ trilha
   }
 
   const issued = new Date(st.issuedAt as string); // certificado existe => issuedAt preenchido
-  // "Adicionar ao perfil" do LinkedIn: o aluno confere e salva lá. Vai só o nome da trilha e a data, nada do aluno.
+  const code = await getCertificateCode(t.id);
+  const site = await siteUrl();
+  // "Adicionar ao perfil" do LinkedIn: o aluno confere e salva lá. Vai a trilha, a data e o código/link de validação.
   const linkedin = `https://www.linkedin.com/profile/add?${new URLSearchParams({
     startTask: "CERTIFICATION_NAME",
     name: t.name,
     organizationName: "Kentro Academy",
     issueYear: String(issued.getFullYear()),
     issueMonth: String(issued.getMonth() + 1),
+    ...(code ? { certId: formatCertCode(code), certUrl: `${site}/validar/${code}` } : {}),
   })}`;
   const nx = nextTrack(tracks, t.id, (id) => !!statuses.get(id)?.certified);
 
@@ -89,6 +102,13 @@ export default async function Certificado({ params }: { params: Promise<{ trilha
               <path d="M21.5 33l7.5 7.5L43 25" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div className="cert-sign"><span>Equipe Kentro Academy</span></div>
+            {code && (
+              <div className="cert-code">
+                <span>Código de validação</span>
+                <b>{formatCertCode(code)}</b>
+                <span>{site.replace(/^https?:\/\//, "")}/validar</span>
+              </div>
+            )}
           </div>
         </div>
       </article>
