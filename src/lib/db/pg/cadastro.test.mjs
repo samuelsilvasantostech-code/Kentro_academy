@@ -34,7 +34,9 @@ test("primeiro admin só com o banco vazio, e entra com a senha", async () => {
   ADM = r.userId;
   assert.equal(await auth.isAdmin(db, ADM), true);
   assert.deepEqual(await auth.createFirstAdmin(db, { email: "b@x.com", fullName: "B", password: "senha-forte-1" }), { ok: false, reason: "already_done" });
-  assert.equal((await auth.login(db, "dono@x.com", "senha-forte-1", "1.1.1.1", S)).ok, true);
+  const l = await auth.login(db, "dono@x.com", "senha-forte-1", "1.1.1.1", S);
+  assert.equal(l.ok, true);
+  assert.deepEqual(await auth.sessionInfo(db, l.token, S), { id: ADM, email: "dono@x.com", admin: true });
 });
 
 test("convite: abrir não gasta, senha fraca não gasta, uso único, link novo invalida o antigo", async () => {

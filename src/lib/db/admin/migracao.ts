@@ -1,7 +1,7 @@
 import { Pool } from "pg";
 import { withAdmin } from "./guard";
 import { getPool } from "../pg/pool";
-import { checkAll, copyAll, poolConfig, type CheckLine, type CopyLine } from "../pg/copiar";
+import { checkAll, copyAll, poolConfig, transcriptsFromFolder, type CheckLine, type CopyLine } from "../pg/copiar";
 
 /**
  * Cópia única dos dados do Supabase para o banco do Doca, feita de dentro do Doca (o banco não aceita conexão de fora).
@@ -35,8 +35,8 @@ function failure(err: unknown): MigracaoResult {
 export const copiarDados = withAdmin(async (): Promise<MigracaoResult> => {
   try {
     return await withSource(async (src, dst) => {
-      const copiadas = await copyAll(src, dst);
-      return { ok: true as const, copiadas, conferencia: await checkAll(src, dst) };
+      const copiadas = await copyAll(src, dst, transcriptsFromFolder);
+      return { ok: true as const, copiadas, conferencia: await checkAll(src, dst, transcriptsFromFolder) };
     });
   } catch (err) {
     return failure(err);
@@ -45,7 +45,7 @@ export const copiarDados = withAdmin(async (): Promise<MigracaoResult> => {
 
 export const conferirDados = withAdmin(async (): Promise<MigracaoResult> => {
   try {
-    return await withSource(async (src, dst) => ({ ok: true as const, conferencia: await checkAll(src, dst) }));
+    return await withSource(async (src, dst) => ({ ok: true as const, conferencia: await checkAll(src, dst, transcriptsFromFolder) }));
   } catch (err) {
     return failure(err);
   }

@@ -36,10 +36,15 @@ async function currentToken(): Promise<string | null> {
   return (await cookies()).get(SESSION_COOKIE)?.value || null;
 }
 
-const lookup = cache(async (): Promise<SessionUser | null> => {
+const session = cache(async () => {
   const token = await currentToken();
   if (!token) return null;
-  return core.sessionUser(db(), token);
+  return core.sessionInfo(db(), token);
+});
+
+const lookup = cache(async (): Promise<SessionUser | null> => {
+  const s = await session();
+  return s ? ({ id: s.id, email: s.email }) : null;
 });
 
 /** A sessão é conferida no banco a cada pedido (desativar a conta derruba na hora). */
@@ -117,9 +122,9 @@ export async function confirmEmailLink({ tokenHash, type }: EmailLinkParams): Pr
 
 /** Para db/admin/session: usuário da sessão e se é admin (função is_admin no banco). */
 export async function resolveAdmin(): Promise<{ user: SessionUser | null; admin: boolean }> {
-  const user = await lookup();
-  if (!user) return { user: null, admin: false };
-  return { user, admin: await core.isAdmin(db(), user.id) };
+  const s = await session();
+  if (!s) return { user: null, admin: false };
+  return { user: { id: s.id, email: s.email }, admin: s.admin };
 }
 
 // ---------- convite (link copiado pelo admin) e primeiro acesso ----------

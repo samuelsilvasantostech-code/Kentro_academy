@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // O ícone é /icon.svg; pedidos diretos a /favicon.ico (monitores, leitores) vão para ele.
+  async redirects() {
+    return [{ source: "/favicon.ico", destination: "/icon.svg", permanent: true }];
+  },
   images: { remotePatterns: [{ protocol: "https", hostname: "i.ytimg.com" }] },
   // Há um package-lock.json em C:\Users\Samue; sem isto o Turbopack pega a pasta errada como raiz.
   turbopack: { root: __dirname },

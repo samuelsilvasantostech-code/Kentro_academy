@@ -46,23 +46,30 @@ export const loadPreviewCatalog = () => loadCatalog(false);
 
 // ---------- perfil e progresso ----------
 export async function loadStudentState(userId: string): Promise<StudentState> {
-  const [profile, done, quizzes] = await Promise.all([
-    one<Profile>(
-      `select id, full_name, company, role_track, experience, is_admin, last_track_id, last_lesson_id from profiles where id = $1`,
-      [userId],
-    ),
-    rows<{ lesson_id: string }>(`select lesson_id from lesson_progress where user_id = $1`, [userId]),
-    rows<{ module_id: string; score: number; total: number }>(`select module_id, score, total from quiz_attempts where user_id = $1`, [userId]),
-  ]);
-  return { profile: profile as Profile, doneLessonIds: done.map((r) => r.lesson_id), quizAttempts: quizzes };
+  // Uma ida ao banco: perfil, aulas feitas e tentativas de quiz.
+  const r = await one<{ profile: Profile; done: string[]; quizzes: { module_id: string; score: number; total: number }[] }>(
+    `select
+       (select row_to_json(p) from (select id, full_name, company, role_track, experience, is_admin, last_track_id, last_lesson_id
+          from profiles where id = $1) p) as profile,
+       array(select lesson_id from lesson_progress where user_id = $1) as done,
+       coalesce((select json_agg(json_build_object('module_id', module_id, 'score', score, 'total', total))
+          from quiz_attempts where user_id = $1), '[]') as quizzes`,
+    [userId],
+  );
+  return { profile: r?.profile as Profile, doneLessonIds: r?.done ?? [], quizAttempts: r?.quizzes ?? [] };
 }
 
 export const updateProfileName = (userId: string, name: string): Promise<DbError> =>
   exec(`update profiles set full_name = $2 where id = $1`, [userId, name]);
 export const saveOnboarding = (userId: string, trackId: string, experience: string): Promise<DbError> =>
   exec(`update profiles set role_track = $2, experience = $3, last_track_id = $2 where id = $1`, [userId, trackId, experience]);
+/** Só grava quando muda (abrir a mesma aula de novo, ou o prefetch, não escreve no banco). */
 export const setLastLesson = (userId: string, trackId: string, lessonId: string): Promise<DbError> =>
-  exec(`update profiles set last_track_id = $2, last_lesson_id = $3 where id = $1`, [userId, trackId, lessonId]);
+  exec(
+    `update profiles set last_track_id = $2, last_lesson_id = $3
+     where id = $1 and (last_track_id is distinct from $2 or last_lesson_id is distinct from $3)`,
+    [userId, trackId, lessonId],
+  );
 
 export async function listDoneLessonIds(userId: string): Promise<string[]> {
   return (await rows<{ lesson_id: string }>(`select lesson_id from lesson_progress where user_id = $1`, [userId])).map((r) => r.lesson_id);
@@ -100,26 +107,41 @@ export async function issueCertificate(userId: string, trackId: string): Promise
 // ---------- aula ----------
 export async function loadLessonPage(args: { userId: string; lessonId: string; moduleIds: string[]; preview: boolean }): Promise<LessonPage> {
   const { userId, lessonId, moduleIds, preview } = args;
-  // Para o aluno, tudo da aula só vem se a aula estiver publicada (e o texto, publicado).
-  const visible = `exists (select 1 from lessons l where l.id = $1 and ($2::boolean or l.published))`;
-  const p = [lessonId, preview];
-  const [chapters, materials, notes, questions, quiz, kp, vp, tx] = await Promise.all([
-    rows<Chapter>(`select start_seconds, title from chapters where lesson_id = $1 and ${visible} order by start_seconds`, p),
-    rows<MaterialItem>(`select id, title, description, url from materials where lesson_id = $1 and ${visible} order by position`, p),
-    rows<LessonNote>(`select id, body, created_at from notes where lesson_id = $1 and user_id = $2 order by created_at desc`, [lessonId, userId]),
-    rows<LessonQuestion>(
-      `select id, body, answer, created_at, answered_at, answer_seen_at from lesson_questions
-       where lesson_id = $1 and user_id = $2 order by created_at desc`,
-      [lessonId, userId],
-    ),
-    rows<{ module_id: string }>(`select distinct module_id from quiz_questions where module_id = any($1::uuid[])`, [moduleIds]),
-    one<{ key_points: string[] }>(`select key_points from lessons where id = $1 and ($2::boolean or published)`, p),
-    one<{ seconds: number }>(`select seconds from video_progress where user_id = $1 and lesson_id = $2`, [userId, lessonId]),
-    one<{ body: string; published: boolean }>(
-      `select body, published from lesson_texts where lesson_id = $1 and ($2::boolean or published) and ${visible}`,
-      p,
-    ),
-  ]);
+  // Uma consulta só (uma conexão do pool por visita). Para o aluno, tudo da aula só vem se ela estiver publicada.
+  type Row = {
+    chapters: Chapter[]; materials: MaterialItem[]; notes: LessonNote[]; questions: LessonQuestion[];
+    quiz: string[]; key_points: string[] | null; seconds: number | null; body: string | null; text_published: boolean | null;
+  };
+  const r = (await one<Row>(
+    `with v as (select l.id, l.key_points from lessons l where l.id = $1 and ($2::boolean or l.published))
+     select
+       coalesce((select json_agg(json_build_object('start_seconds', c.start_seconds, 'title', c.title) order by c.start_seconds)
+                 from chapters c join v on v.id = c.lesson_id), '[]') as chapters,
+       coalesce((select json_agg(json_build_object('id', m.id, 'title', m.title, 'description', m.description, 'url', m.url) order by m.position)
+                 from materials m join v on v.id = m.lesson_id), '[]') as materials,
+       coalesce((select json_agg(json_build_object('id', n.id, 'body', n.body, 'created_at', n.created_at) order by n.created_at desc)
+                 from notes n where n.lesson_id = $1 and n.user_id = $3), '[]') as notes,
+       coalesce((select json_agg(json_build_object('id', q.id, 'body', q.body, 'answer', q.answer, 'created_at', q.created_at,
+                   'answered_at', q.answered_at, 'answer_seen_at', q.answer_seen_at) order by q.created_at desc)
+                 from lesson_questions q where q.lesson_id = $1 and q.user_id = $3), '[]') as questions,
+       array(select distinct qq.module_id::text from quiz_questions qq where qq.module_id = any($4::uuid[])) as quiz,
+       (select key_points from v) as key_points,
+       (select seconds from video_progress where user_id = $3 and lesson_id = $1) as seconds,
+       (select t.body from lesson_texts t join v on v.id = t.lesson_id where $2::boolean or t.published) as body,
+       (select t.published from lesson_texts t join v on v.id = t.lesson_id where $2::boolean or t.published) as text_published`,
+    [lessonId, preview, userId, moduleIds],
+  ))!;
+  // json_agg devolve datas como texto sem o formato ISO do driver: normaliza para ficar igual ao resto do app.
+  const iso = (d: string | null) => (d ? new Date(d).toISOString() : d);
+  const { chapters, materials } = r;
+  const notes = r.notes.map((n) => ({ ...n, created_at: iso(n.created_at) as string }));
+  const questions = r.questions.map((q) => ({
+    ...q, created_at: iso(q.created_at) as string, answered_at: iso(q.answered_at), answer_seen_at: iso(q.answer_seen_at),
+  }));
+  const quiz = r.quiz.map((module_id) => ({ module_id }));
+  const kp = r.key_points ? { key_points: r.key_points } : null;
+  const vp = r.seconds == null ? null : { seconds: r.seconds };
+  const tx = r.body == null ? null : { body: r.body, published: !!r.text_published };
   return {
     chapters,
     materials,

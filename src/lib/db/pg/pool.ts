@@ -22,7 +22,7 @@ export function getPool(): Pool | null {
   if (!g.__kentroPool) {
     g.__kentroPool = new Pool({
       connectionString: url,
-      max: 10,
+      max: 15, // uma visita usa 1–2 conexões; o Postgres padrão aceita 100
       connectionTimeoutMillis: 5_000,
       idleTimeoutMillis: 30_000,
       statement_timeout: 15_000,

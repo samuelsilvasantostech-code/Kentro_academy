@@ -21,6 +21,8 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 # Migrações do banco do Doca: aplicadas na subida por src/instrumentation.ts (lidas de ./db/migrations).
 COPY --from=build --chown=node:node /app/db/migrations ./db/migrations
+# Transcrições das aulas: a tela /admin/migracao copia daqui para o banco.
+COPY --from=build --chown=node:node /app/db/transcricoes ./db/transcricoes
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:3000/health || exit 1

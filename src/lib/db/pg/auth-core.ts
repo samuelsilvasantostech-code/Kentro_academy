@@ -90,6 +90,18 @@ export async function sessionUser(db: Db, token: string, secret?: string): Promi
   return r ? { id: r.id, email: r.email } : null;
 }
 
+/** Sessão + se é admin numa ida só (o /admin não precisa de uma segunda consulta). */
+export async function sessionInfo(db: Db, token: string, secret?: string): Promise<{ id: string; email: string; admin: boolean } | null> {
+  const { rows } = await db.query(
+    `select u.id, u.email, coalesce(p.is_admin, false) as admin
+     from sessions s join users u on u.id = s.user_id left join profiles p on p.id = u.id
+     where s.token_hash = $1 and s.expires_at > now() and u.disabled_at is null`,
+    [hashToken(token, secret)],
+  );
+  const r = rows[0] as { id: string; email: string; admin: boolean } | undefined;
+  return r ? { id: r.id, email: r.email, admin: r.admin === true } : null;
+}
+
 export async function deleteSession(db: Db, token: string, secret?: string) {
   await db.query(`delete from sessions where token_hash = $1`, [hashToken(token, secret)]);
 }

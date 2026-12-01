@@ -27,7 +27,7 @@ async function expectError(sql, params, code) {
 before(async () => {
   db = new PGlite({ extensions: { unaccent, pgcrypto } });
   const applied = await runMigrations(adapter(), dir, () => {});
-  assert.deepEqual(applied, ["0001_inicial.sql"]);
+  assert.deepEqual(applied, ["0001_inicial.sql", "0002_indices.sql"]);
   await db.exec(`
     insert into users (id, email, password_hash) values
       ('${ADMIN}', 'admin@kentro.com.br', '$2a$10$x'), ('${ALUNO}', 'aluno@empresa.com.br', '$2a$10$y'),

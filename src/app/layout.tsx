@@ -5,7 +5,8 @@ import "./tema-kentro.css";
 
 // Tipografia da marca: Sora nos títulos (geométrica, cara de produto de tecnologia),
 // Geist no texto corrido (legível em telas pequenas) e Geist Mono em rótulos, números e códigos.
-const display = Sora({ subsets: ["latin"], variable: "--font-display", weight: ["500", "600", "700", "800"] });
+// Sora é fonte variável: sem lista de pesos, baixa um arquivo só (antes eram 4).
+const display = Sora({ subsets: ["latin"], variable: "--font-display" });
 const body = Geist({ subsets: ["latin"], variable: "--font-body" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 

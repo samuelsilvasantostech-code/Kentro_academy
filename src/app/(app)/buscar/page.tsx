@@ -46,7 +46,10 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<{
         <span className="dim chips-l">Sugestões</span>
         {SUGESTOES.map((s) => <Link key={s} className="pill chip" href={`/buscar?q=${encodeURIComponent(s)}`}>{s}</Link>)}
       </div>
-      {q && (
+      {q && !words.length && (
+        <p className="muted res-n" role="status">Digite pelo menos 2 letras de uma palavra para buscar.</p>
+      )}
+      {q && words.length > 0 && (
         <>
           <p className="muted res-n" role="status">{results.length} aula{results.length === 1 ? "" : "s"} para <b>“{q}”</b></p>
           {results.length > 0 && (

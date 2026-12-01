@@ -8,12 +8,11 @@
 // .env.migracao (NUNCA vai para o git; .env* já está no .gitignore):
 //   SUPABASE_DB_URL=postgresql://...supabase.com:5432/postgres     (origem: Supabase › Settings › Database)
 //   DATABASE_URL=postgresql://...                                    (destino: banco do Doca)
-//   TRANSCRICOES_DIR=../transcricoes                                 (opcional; usado se o Supabase ainda não tiver a 0009)
-import { readdir, readFile } from "node:fs/promises";
+//   TRANSCRICOES_DIR=db/transcricoes                                 (opcional; padrão db/transcricoes)
 import path from "node:path";
 import pg from "pg";
 import { runMigrations } from "../src/lib/db/pg/migrate.ts";
-import { checkAll, copyAll, poolConfig } from "../src/lib/db/pg/copiar.ts";
+import { checkAll, copyAll, poolConfig, transcriptsFromFolder } from "../src/lib/db/pg/copiar.ts";
 
 const ONLY_CHECK = process.argv.includes("--conferir");
 
@@ -22,14 +21,7 @@ function pool(url, name) {
   return new pg.Pool(poolConfig(url));
 }
 
-async function transcriptsFromFolder() {
-  const dir = path.resolve(process.env.TRANSCRICOES_DIR || "../transcricoes");
-  const files = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith(".txt"));
-  const rows = [];
-  for (const f of files) rows.push({ lesson_id: f.slice(0, -4), body: (await readFile(path.join(dir, f), "utf8")).slice(0, 200_000) });
-  console.log(`  transcrições: ${rows.length} arquivos de ${dir}`);
-  return rows;
-}
+const transcripts = () => transcriptsFromFolder(path.resolve(process.env.TRANSCRICOES_DIR || "db/transcricoes"));
 
 async function main() {
   const src = pool(process.env.SUPABASE_DB_URL, "SUPABASE_DB_URL");
@@ -43,9 +35,9 @@ async function main() {
     }
     if (!ONLY_CHECK) {
       console.log("Copiando do Supabase para o Doca…");
-      for (const l of await copyAll(src, dst, transcriptsFromFolder)) console.log(`  ${l.tabela}: ${l.linhas}`);
+      for (const l of await copyAll(src, dst, transcripts)) console.log(`  ${l.tabela}: ${l.linhas}`);
     }
-    const report = await checkAll(src, dst);
+    const report = await checkAll(src, dst, transcripts);
     console.table(report.map((r) => ({ ...r, confere: r.confere ? "sim" : "NÃO" })));
     const ok = report.every((r) => r.confere);
     console.log(ok ? "\nTudo confere." : "\nATENÇÃO: há tabelas que não conferem (veja acima).");

@@ -1,3 +1,5 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import type { Pool, PoolClient } from "pg";
 
 /**
@@ -141,8 +143,28 @@ async function signature(pool: Pool, sql: string): Promise<{ n: number; h: strin
   }
 }
 
+/**
+ * Transcrições das aulas (não existem no Supabase): arquivos <id-da-aula>.txt em db/transcricoes,
+ * que vão junto na imagem do Doca. Arquivo acima do limite do banco é recusado (nunca cortado em silêncio).
+ */
+export const TRANSCRIPTS_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "db", "transcricoes");
+const TRANSCRIPT_MAX = 200_000;
+
+export async function transcriptsFromFolder(dir = TRANSCRIPTS_DIR): Promise<Transcript[]> {
+  const files = (await readdir(/* turbopackIgnore: true */ dir).catch(() => [] as string[])).filter((f) => f.endsWith(".txt")).sort();
+  const out: Transcript[] = [];
+  for (const f of files) {
+    const body = await readFile(/* turbopackIgnore: true */ path.join(dir, f), "utf8");
+    if (body.length > TRANSCRIPT_MAX) throw new Error(`transcrição ${f} passa de ${TRANSCRIPT_MAX} caracteres`);
+    out.push({ lesson_id: f.slice(0, -4), body });
+  }
+  return out;
+}
+
 /** Confere tabela por tabela (as que existem na origem). */
-export async function checkAll(src: Pool, dst: Pool): Promise<CheckLine[]> {
+export async function checkAll(
+  src: Pool, dst: Pool, transcripts?: () => Promise<Transcript[]>,
+): Promise<CheckLine[]> {
   await assertRoles(src, dst);
   const pairs: [string, string, string][] = [
     ["users", USERS_CHECK_SQL, "select id, email, password_hash, email_confirmed_at, created_at, updated_at from users"],
@@ -156,6 +178,15 @@ export async function checkAll(src: Pool, dst: Pool): Promise<CheckLine[]> {
   for (const [tabela, s, d] of pairs) {
     const [x, y] = await Promise.all([signature(src, s), signature(dst, d)]);
     out.push({ tabela, origem: x.n, destino: y.n, confere: x.n === y.n && x.h === y.h });
+  }
+  // Sem a tabela na origem, a referência das transcrições são os arquivos (só os de aulas que existem na origem).
+  if (transcripts && !(await tableExists(src, "lesson_transcripts"))) {
+    const ids = new Set((await src.query("select id from public.lessons")).rows.map((x: { id: string }) => x.id));
+    const files = (await transcripts()).filter((x) => ids.has(x.lesson_id));
+    const want = new Map(files.map((f) => [f.lesson_id, f.body]));
+    const { rows } = await dst.query("select lesson_id, body from lesson_transcripts");
+    const same = rows.length === want.size && rows.every((r: { lesson_id: string; body: string }) => want.get(r.lesson_id) === r.body);
+    out.push({ tabela: "lesson_transcripts (arquivos)", origem: want.size, destino: rows.length, confere: same });
   }
   return out;
 }

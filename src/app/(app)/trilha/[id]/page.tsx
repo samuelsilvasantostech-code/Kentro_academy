@@ -84,7 +84,7 @@ export default async function Trilha({ params, searchParams }: { params: Promise
                 </Link>
               )}
               {earned ? <Link className="btn btn-s btn-lg" href={`/certificado/${t.id}`}><Ico name="award" size={16} />Ver certificado</Link>
-                : <a className="btn btn-ghost btn-lg" href="#conteudo">Ver o conteúdo</a>}
+                : <a className="btn btn-ghost btn-lg" href="#conteudo-trilha">Ver o conteúdo</a>}
             </div>
             {nx && lessonsLeft > 0 && (
               <p className="th2-next"><span className="dim">{first ? "Primeira aula:" : "Próxima aula:"}</span> {nx.title}{nx.duration_seconds > 0 ? ` · ${duration(nx.duration_seconds)}` : ""}</p>
@@ -104,7 +104,7 @@ export default async function Trilha({ params, searchParams }: { params: Promise
       </section>
 
 
-      <section className="sec" id="conteudo">
+      <section className="sec" id="conteudo-trilha">
         <div className="sec-h"><h2>Conteúdo da trilha</h2><p className="sec-hint">{t.modules.length} {t.modules.length === 1 ? "módulo" : "módulos"}. Abra um módulo para ver as aulas.</p></div>
         {!p.count && (
           <div className="empty" style={{ marginTop: 16 }}>

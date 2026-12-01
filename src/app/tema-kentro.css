@@ -893,7 +893,7 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 .th2-map{display:grid;gap:14px;margin-top:32px}
 
 /* módulos como cartões com capa */
-#conteudo{scroll-margin-top:96px}
+#conteudo-trilha{scroll-margin-top:96px}
 .timeline{gap:12px}
 .mcardx{border:1px solid var(--linha);border-radius:18px;background:var(--superficie);transition:border-color .2s}
 .mcardx:hover{border-color:var(--linha-2)}

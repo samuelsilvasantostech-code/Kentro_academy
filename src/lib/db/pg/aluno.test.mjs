@@ -52,6 +52,10 @@ test("anotação: cada aluno só vê e só apaga a própria", async () => {
   assert.equal((await db.loadNotes(A, 10)).count, 1, "B não apagou a nota da A");
   const page = await db.loadLessonPage({ userId: B, lessonId: "aulapub", moduleIds: [MOD], preview: false });
   assert.deepEqual(page.notes, []);
+  const minha = await db.loadLessonPage({ userId: A, lessonId: "aulapub", moduleIds: [MOD], preview: false });
+  assert.equal(minha.notes.length, 1);
+  assert.match(minha.notes[0].created_at, /^\d{4}-\d\d-\d\dT.*Z$/, "data no mesmo formato ISO do driver");
+  assert.deepEqual([...minha.quizModuleIds], [MOD]);
   await db.deleteNoteOf(A, nota.id);
   assert.equal((await db.loadNotes(A, 10)).count, 0);
 });
