@@ -19,5 +19,13 @@ export default async function Comecar() {
     const p = progress(t, done);
     return [t.id, { name: t.name, color: t.color, outcomes: t.outcomes, total: p.count, seconds: p.seconds }];
   }));
-  return <Onboarding roles={ROLES.filter((r) => plans[r.k])} plans={plans} />;
+  const roles = ROLES.filter((r) => plans[r.k]);
+  // Sem nenhuma das trilhas dos papéis publicada, não há o que escolher: avisa em vez de travar na pergunta.
+  if (roles.length === 0) return (
+    <div className="center">
+      <h1>Os cursos estão sendo preparados</h1>
+      <p className="muted" style={{ marginTop: 6 }}>Ainda não há trilhas publicadas. Volte em breve: avisaremos quando o conteúdo estiver disponível.</p>
+    </div>
+  );
+  return <Onboarding roles={roles} plans={plans} />;
 }
