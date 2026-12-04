@@ -261,3 +261,32 @@ export async function createFirstAdmin(
   const id = (rows[0] as { id: string } | undefined)?.id;
   return id ? { ok: true, userId: id } : { ok: false, reason: "already_done" };
 }
+
+// ---------- cadastro pela API (sistema de atendimento) ----------
+
+/** Confere a chave da API (CADASTRO_API_KEY, mínimo 32 caracteres) sem vazar tempo de comparação. */
+export function apiKeyOk(given: string): boolean {
+  const want = process.env.CADASTRO_API_KEY ?? "";
+  if (want.length < 32 || !given) return false;
+  const h = (s: string) => createHmac("sha256", "kentro-api").update(s).digest();
+  return timingSafeEqual(h(given), h(want));
+}
+
+/** Cria aluno (nunca admin) já com senha. E-mail existente não é alterado. */
+export async function createStudentWithPassword(
+  db: Db, a: { email: string; fullName: string; password: string; company?: string | null },
+): Promise<{ ok: true; id: string } | { ok: false; reason: "weak_password" | "email_taken" }> {
+  if (a.password.length < 8 || a.password.length > 72) return { ok: false, reason: "weak_password" };
+  const hash = await bcrypt.hash(a.password, BCRYPT_COST);
+  try {
+    const { rows } = await db.query(
+      `with u as (insert into users (email, password_hash, email_confirmed_at) values ($1, $2, now()) returning id)
+       insert into profiles (id, full_name, company, is_admin) select id, $3, $4, false from u returning id`,
+      [normEmail(a.email), hash, a.fullName, a.company ?? null],
+    );
+    return { ok: true, id: (rows[0] as { id: string }).id };
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") return { ok: false, reason: "email_taken" };
+    throw err;
+  }
+}

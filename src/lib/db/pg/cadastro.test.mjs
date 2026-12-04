@@ -71,3 +71,24 @@ test("convite: abrir não gasta, senha fraca não gasta, uso único, link novo i
   assert.equal(await auth.setDisabled(db, ADM, c.id, false), true);
   assert.equal((await auth.login(db, "aluno@x.com", "senha-nova-22", "3.3.3.3", S)).ok, true);
 });
+
+test("API do atendimento: chave forte obrigatória; cria aluno com senha e não sobrescreve e-mail existente", async () => {
+  delete process.env.CADASTRO_API_KEY;
+  assert.equal(auth.apiKeyOk("qualquer"), false);
+  process.env.CADASTRO_API_KEY = "k".repeat(20);
+  assert.equal(auth.apiKeyOk("k".repeat(20)), false); // curta demais nunca vale
+  process.env.CADASTRO_API_KEY = "k".repeat(40);
+  assert.equal(auth.apiKeyOk(""), false);
+  assert.equal(auth.apiKeyOk("k".repeat(39)), false);
+  assert.equal(auth.apiKeyOk("k".repeat(40)), true);
+
+  assert.deepEqual(await auth.createStudentWithPassword(db, { email: "x@y.com", fullName: "X", password: "curta" }), { ok: false, reason: "weak_password" });
+  const r = await auth.createStudentWithPassword(db, { email: "Aluno.Api@Y.com", fullName: "Aluno API", password: "senha-api-123" });
+  assert.equal(r.ok, true);
+  assert.equal(await auth.isAdmin(db, r.id), false);
+  const l = await auth.login(db, "aluno.api@y.com", "senha-api-123", "2.2.2.2", S);
+  assert.equal(l.ok, true);
+  assert.deepEqual(await auth.createStudentWithPassword(db, { email: "aluno.api@y.com", fullName: "Outro", password: "outra-senha-1" }), { ok: false, reason: "email_taken" });
+  assert.equal((await auth.login(db, "aluno.api@y.com", "outra-senha-1", "2.2.2.3", S)).ok, false);
+  delete process.env.CADASTRO_API_KEY;
+});
