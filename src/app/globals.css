@@ -2,29 +2,14 @@
    Página clara (papel azulado), palco escuro só nas cenas e no hero. */
 
 :root{
-  /* tokens: paleta do site anterior (escuro, roxo Kentro + verde). Tema único escuro. */
-  --papel:#0E0B1A; --superficie:#1C1733; --superficie-2:#151126; --rebaixo:#241D42;
-  --tinta:#F3F0FF; --tinta-2:#B7AED6; --tinta-3:#9189B8; --linha:#2E2752;
-  --palco:#151126; --violeta:#6D28F5; --sinal:#1FE5A0; --decisao:#FFC857; --erro:#FF6B81;
-  /* variantes legíveis como texto/borda (AA sobre superficie e papel) */
-  --violeta-tx:#B49CFF; --sinal-tx:#1FE5A0; --decisao-tx:#FFC857; --erro-tx:#FF8A9B;
-  --anel:#8B5CF6;
-  --sobre-cor:#0B0A14; /* texto sobre sinal e decisao */
+  /* cores: src/app/tokens.css (fonte única) */
   --r-painel:20px; --r-ctl:12px; --r-pilula:999px;
   --font-d:var(--font-display),system-ui,sans-serif;
   --font-b:var(--font-body),system-ui,sans-serif;
-  color-scheme:dark;
 }
 
-/* aliases dos nomes antigos (usados em style={} nas páginas e no admin).
-   Sempre como var(): trocam junto com o tema. Redeclarados no palco abaixo. */
-:root,:root[data-theme=dark]{
-  --bg:var(--papel); --bg2:var(--superficie-2); --card:var(--superficie); --card2:var(--rebaixo);
-  --line:var(--linha); --tx:var(--tinta); --tx2:var(--tinta-2); --tx3:var(--tinta-3);
-  --roxo:var(--violeta); --roxo2:var(--violeta-tx);
-  --verde:var(--sinal-tx); --amarelo:var(--decisao); --vermelho:var(--erro);
-  --r:var(--r-painel);
-}
+/* aliases dos nomes antigos: em tokens.css */
+:root{--r:var(--r-painel)}
 
 /* palco: superfícies escuras dentro do tema claro */
 .video{
@@ -603,10 +588,7 @@ select.input{appearance:auto}
 /* ================= escuro minimalista =================
    Fundo liso, superfícies quase do tom do fundo, linhas finas, sem degradê nem brilho.
    Verde só para progresso/ação principal; roxo só para marca e foco. */
-:root{
-  --superficie:#14111F; --superficie-2:#110E1A; --rebaixo:#1B1729; --linha:#231F33; --linha-2:#332D47;
-  --r-painel:14px; --r-ctl:10px;
-}
+:root{--r-painel:14px; --r-ctl:10px}
 h1,h2,h3,h4,.stat .n{font-family:var(--font-b);font-stretch:100%;font-weight:600;letter-spacing:-.02em}
 h1{font-size:30px} h2{font-size:20px} h3{font-size:16px}
 .logo{font-family:var(--font-b);font-stretch:100%;font-weight:600;font-size:18px;letter-spacing:-.01em}
@@ -703,15 +685,12 @@ h1{font-size:30px} h2{font-size:20px} h3{font-size:16px}
 
 /* ================= roxo Academy =================
    O destaque (progresso, ação principal, concluído) passa a ser o roxo da marca. */
-:root{
-  --sinal:#7C3AED; --sinal-tx:#B49CFF; --sobre-cor:#FFFFFF; --anel:#A78BFA;
-}
 .logo b{color:var(--violeta-tx)}
 .logo svg{color:var(--violeta-tx)}
 .btn-p{background:var(--sinal);color:#fff}
-.btn-p:hover:not(:disabled){filter:none;background:#6D28D9}
+.btn-p:hover:not(:disabled){filter:none;background:var(--accent-hover)}
 
-.bar i{background:linear-gradient(90deg,#7C3AED,#A78BFA)}
+.bar i{background:linear-gradient(90deg,var(--accent),#A78BFA)}
 .pill.v,.mtag.ok{color:var(--violeta-tx);border-color:color-mix(in srgb,var(--sinal) 50%,transparent)}
 .side .li.cur{box-shadow:inset 2px 0 0 var(--sinal-tx)}
 .nav a.on::after{background:var(--violeta-tx)}
@@ -733,7 +712,7 @@ h1{font-size:30px} h2{font-size:20px} h3{font-size:16px}
 .vc-mod{font-size:14px;color:#BDB4DA}
 .vc-title{align-self:center;position:relative;max-width:18ch;font-weight:600;letter-spacing:-.025em;line-height:1.1;font-size:clamp(22px,4.2vw,44px);text-wrap:balance}
 .vc-foot{display:flex;align-items:center;gap:14px;position:relative}
-.vc-play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#7C3AED;color:#fff;box-shadow:0 0 0 0 rgba(124,58,237,.5);transition:transform .2s,background-color .2s}
+.vc-play{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;box-shadow:0 0 0 0 rgba(124,58,237,.5);transition:transform .2s,background-color .2s}
 .vc-play .ico{margin-left:3px}
 .vc-meta{display:grid;gap:2px}
 .vc-meta b{font-size:15px;font-weight:600}

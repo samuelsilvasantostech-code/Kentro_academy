@@ -1,0 +1,66 @@
+/* =====================================================================
+   Kentro Academy — TOKENS DE COR (fonte única). Carregado por último (layout.tsx).
+   Regra 60-30-10, aprovada pelo dono em 09/12/2026, com o ROXO como cor de ação.
+
+   60% NEUTRO   fundos e superfícies escuras em camadas (--bg, --surface …)
+   30% APOIO    texto, títulos, ícones, bordas fortes (--support = --tinta …)
+   10% DESTAQUE roxo #8000FF, SÓ em: botão principal (1 por tela), link de ação,
+                foco/estado ativo e o item que pede decisão. Nunca em parágrafo,
+                fundo grande, borda decorativa, brilho/sombra ou ícone decorativo.
+   Verde da marca #2CF8B0: só a logo e o estado "concluído/sucesso" (sempre com ícone ou texto).
+   Âmbar e vermelho: semânticos (alerta e erro), discretos, sempre com ícone ou texto.
+
+   Contraste (WCAG 2.1), medido:
+   | combinação                              | razão   | uso                          |
+   |-----------------------------------------|---------|------------------------------|
+   | --tinta  sobre --bg                     | 18,1:1  | texto principal              |
+   | --tinta-2 sobre --surface               | 10,3:1  | texto secundário             |
+   | --tinta-3 sobre --rebaixo (pior caso)   |  5,5:1  | texto apagado                |
+   | --on-accent (branco) sobre --accent     |  6,3:1  | texto do botão principal     |
+   | --on-accent sobre --accent-hover        |  7,8:1  | hover do botão               |
+   | --accent-tx sobre --surface             |  7,2:1  | link de ação / item ativo    |
+   | --accent sobre --bg (só UI, nunca texto)|  3,2:1  | contorno de foco, marcadores |
+   | --sobre-cor sobre --sinal (verde)       | 14,3:1  | texto em selo "concluído"    |
+   | --sinal-tx sobre --surface              | 14,7:1  | texto "concluído"            |
+   | --linha-campo sobre --surface           |  3,5:1  | borda de campo               |
+   PROIBIDO: branco sobre verde (1,4:1) · --accent como texto (3,2:1) · verde sobre roxo (4,5:1).
+   ===================================================================== */
+:root,:root[data-theme=dark]{
+  color-scheme:dark;
+
+  /* ---------- 60% neutro ---------- */
+  --papel:#0A0910; --superficie:#14121C; --superficie-2:#1B1826; --rebaixo:#24203A; --campo:#100E17;
+  --palco:#07050B;
+  --linha:#2A2638; --linha-2:#3A3550; --linha-campo:#6E6888; --trilho:#2A2638;
+
+  /* ---------- 30% apoio ---------- */
+  --tinta:#F5F3FF; --tinta-2:#C3BED6; --tinta-3:#9C96B3;
+
+  /* ---------- 10% destaque (ação) ---------- */
+  --accent:#8000FF; --accent-hover:#6A00E0; --on-accent:#FFFFFF;
+  --accent-tx:#B98AFF;      /* roxo legível como texto: link de ação, item ativo */
+  --accent-tx-2:#E2CCFF;    /* variação clara para link sobre imagem escura */
+  --accent-suave:rgba(128,0,255,.16); /* fundo de estado ativo pequeno (item selecionado) */
+  --anel:var(--accent-tx);  /* foco */
+
+  /* ---------- semânticos ---------- */
+  --sinal:#2CF8B0; --sinal-tx:#5FFFC6; --sinal-fundo:rgba(44,248,176,.12); --sobre-cor:#0A0910;
+  --ok:var(--sinal); --ok-tx:var(--sinal-tx);
+  --decisao:#F5A524; --decisao-tx:#FFC266; --erro:#E5484D; --erro-tx:#FF9AA0;
+
+  /* ---------- nomes da regra (iguais aos do guia) ---------- */
+  --bg:var(--papel); --surface:var(--superficie); --support:var(--tinta);
+  --text:var(--tinta); --text-muted:var(--tinta-2); --border:var(--linha-2);
+
+  /* ---------- aliases antigos (style={} nas páginas e no admin) ---------- */
+  --bg2:var(--superficie-2); --card:var(--superficie); --card2:var(--rebaixo);
+  --line:var(--linha); --tx:var(--tinta); --tx2:var(--tinta-2); --tx3:var(--tinta-3);
+  --violeta:var(--accent); --violeta-2:var(--accent-hover); --violeta-tx:var(--accent-tx);
+  --violeta-suave:var(--accent-suave); --lavanda:var(--accent-tx-2);
+  --roxo:var(--accent); --roxo2:var(--accent-tx);
+  --verde:var(--sinal); --verde-tx:var(--sinal-tx); --verde-fundo:var(--sinal-fundo); --menta:var(--sinal-tx);
+  --amarelo:var(--decisao); --vermelho:var(--erro);
+
+  /* sombras neutras (sem brilho de cor) */
+  --sombra:0 16px 40px rgba(0,0,0,.4); --sombra-2:0 22px 50px rgba(0,0,0,.45);
+}
