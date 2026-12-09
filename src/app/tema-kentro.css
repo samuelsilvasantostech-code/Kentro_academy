@@ -1156,3 +1156,11 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 .btn-ghost:hover,.menu .pop a:hover,.menu .pop button:hover{background:var(--rebaixo);color:var(--tinta)}
 /* progresso é estado, não ação: apoio */
 .pbar i,.bar i,.mbar i{background:var(--tinta-2)}
+/* --sinal agora é o verde de "concluído": o que era progresso/atual/ação volta para apoio ou roxo */
+.kprog b{color:var(--tinta-2)}
+.cert-pct{color:var(--tinta-2);background:var(--rebaixo)}
+.vc-play{background:var(--accent);color:var(--on-accent);box-shadow:0 10px 26px rgba(128,0,255,.35)}
+.side .li.cur{box-shadow:inset 3px 0 0 var(--accent)}
+.dosteps li::before,.steps i.on{background:var(--rebaixo);color:var(--tinta)}
+.res-snip mark{background:var(--accent-suave)}
+.ml-ico.on{color:var(--sobre-cor)}
