@@ -986,7 +986,7 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 .kcov-brand b{font-family:var(--font-d);font-size:8.5px;font-weight:700;margin-top:1px}
 .ccard-cat{background:var(--papel);border:1px solid var(--linha-2);border-radius:6px;padding:4px 8px;text-shadow:none}
 /* faixas diagonais roxo/verde do banner original, no hero da trilha */
-.th2-stripes{display:none;position:absolute;right:-40px;top:-10px;width:44%;height:120%;pointer-events:none;z-index:0;opacity:.55;background:linear-gradient(115deg,transparent 0 30%,rgba(128,0,255,.55) 30% 44%,transparent 44% 52%,rgba(44,248,176,.4) 52% 58%,transparent 58%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.th2-stripes{position:absolute;right:-40px;top:-10px;width:44%;height:120%;pointer-events:none;z-index:0;opacity:.55;background:linear-gradient(115deg,transparent 0 30%,rgba(128,0,255,.55) 30% 44%,transparent 44% 52%,rgba(44,248,176,.4) 52% 58%,transparent 58%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
 @media (max-width:1100px){.th2-stripes{display:none}}
 @media (max-width:700px){.logo-wm{height:22px;width:auto}.logo-a{font-size:10px}}
 .th2-in{position:relative;z-index:1}
@@ -996,7 +996,7 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 .kpost{position:relative;display:block;aspect-ratio:3/4.4;border-radius:18px;overflow:hidden;border:1px solid var(--linha);color:#fff;isolation:isolate;transition:border-color .25s,box-shadow .25s,transform .3s var(--ease-in)}
 .kpost .kcov{z-index:-1}
 .kpost .kcov.has-img::after{background:linear-gradient(180deg,rgba(11,9,16,.35) 0%,transparent 25%,rgba(11,9,16,.55) 55%,rgba(11,9,16,.97) 100%),linear-gradient(160deg,rgba(80,0,170,.35),transparent 55%)}
-.kpost:hover,.kpost:focus-visible{border-color:var(--tinta-3);box-shadow:var(--sombra)}
+.kpost:hover,.kpost:focus-visible{border-color:rgba(44,248,176,.5);box-shadow:0 24px 46px -22px rgba(128,0,255,.7)}
 .kpost:hover .kcov img{transform:scale(1.06)}
 .kpost-tag{position:absolute;right:10px;top:10px;font-size:12px;font-weight:700;background:var(--accent);border-radius:7px;padding:3px 8px}
 .kpost-tag.is-ok{background:var(--papel);color:var(--verde-tx);border:1px solid rgba(44,248,176,.4)}
@@ -1015,12 +1015,14 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 }
 
 /* ===== Início — herói com o balão da logo em 3D ===== */
-.kx{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--linha);border-radius:30px;background:var(--palco);
+.kx{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(185,138,255,.16);border-radius:30px;background:var(--palco);
   display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:1fr auto;min-height:clamp(520px,72svh,720px)}
 .kx-bg{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .kx-img{object-fit:cover;object-position:70% 40%;opacity:.42}
 .kx-bg::before{content:"";position:absolute;inset:0;z-index:1;background:
   linear-gradient(90deg,#07050B 0%,rgba(7,5,11,.92) 30%,rgba(7,5,11,.45) 62%,rgba(7,5,11,.25) 100%),
+  radial-gradient(60% 70% at 72% 42%,rgba(128,0,255,.32),transparent 70%),
+  radial-gradient(40% 40% at 92% 96%,rgba(44,248,176,.16),transparent 70%),
   linear-gradient(0deg,#07050B 0%,transparent 35%)}
 .kx-grid{position:absolute;inset:auto 0 0;height:46%;z-index:1;opacity:.5;
   background-image:linear-gradient(rgba(185,138,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(185,138,255,.16) 1px,transparent 1px);
@@ -1028,9 +1030,10 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
   -webkit-mask-image:linear-gradient(0deg,transparent,#000 30%,transparent 95%);mask-image:linear-gradient(0deg,transparent,#000 30%,transparent 95%)}
 .kx-main{position:relative;z-index:2;align-self:center;display:grid;justify-items:start;padding:48px 0 32px 52px;max-width:620px}
 .kx .khero-hi{font-family:var(--font-m);font-size:13px;letter-spacing:.04em;color:var(--tinta-2);margin-bottom:22px}
-.kx .khero-hi::before{background:var(--tinta-3);box-shadow:none}
+.kx .khero-hi::before{background:var(--verde);box-shadow:0 0 0 5px rgba(44,248,176,.16)}
 .kx-k{font-family:var(--font-m);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-2);margin-bottom:10px}
-.kx-t{font-size:clamp(32px,3.6vw,54px);font-weight:800;letter-spacing:-.035em;line-height:1.04;color:var(--tinta);text-wrap:balance}
+.kx-t{font-size:clamp(32px,3.6vw,54px);font-weight:800;letter-spacing:-.035em;line-height:1.04;color:#fff;text-wrap:balance;
+  background:linear-gradient(100deg,#fff 40%,#C9A8FF 75%,#73ECBC);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .kx-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:16px;color:var(--tinta-2);font-size:15px}
 .kx-meta a{color:var(--accent-tx-2);font-weight:650;text-decoration:underline;text-decoration-color:rgba(185,138,255,.35);text-underline-offset:4px}
 .kx-meta a:hover{text-decoration-color:currentColor}
@@ -1127,32 +1130,21 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 
 /* =====================================================================
    REGRA 60-30-10 (09/12/2026) — vale sobre tudo acima. Tokens em tokens.css.
-   Roxo (--accent) só em ação: botão principal, link de ação, foco, estado ativo,
-   item que pede decisão. Abaixo: o botão principal único e a retirada do roxo
-   decorativo (brilhos, fundos grandes, degradês, ícones e etiquetas).
+   Padronização da INTERFACE: botão principal único, foco, etiquetas, ícones e rótulos.
+   Imagens, animações e a arte (heróis, capas, faixas, brilhos de hover) ficam como estão,
+   por decisão do dono (09/12/2026). Tokens em tokens.css.
    ===================================================================== */
 /* botão principal: um estilo só */
-.btn-p,.btn-p:hover:not(:disabled){background:var(--accent);color:var(--on-accent);border:0;filter:none;box-shadow:none}
-.btn-p:hover:not(:disabled){background:var(--accent-hover)}
+.btn-p,.btn-p:hover:not(:disabled){background:var(--accent);color:var(--on-accent);border:0;filter:none;box-shadow:0 8px 22px rgba(128,0,255,.32)}
+.btn-p:hover:not(:disabled){background:var(--accent-hover);box-shadow:0 12px 28px rgba(128,0,255,.45)}
+.kauth .btn-p,.kauth .btn-p:hover:not(:disabled){box-shadow:none}
 .btn-p:focus-visible{outline:2px solid var(--accent-tx);outline-offset:2px}
 .btn-p:disabled,.btn-p[aria-disabled=true]{background:var(--accent);opacity:.4;cursor:not-allowed}
-.th2-go,.kx-cta .btn-p{box-shadow:none}
 /* foco em todo controle: contorno roxo de 2px com folga de 2px */
 :where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent-tx);outline-offset:2px}
-/* fundos: neutros, sem brilho roxo */
-body{background:var(--papel)}
-.kauth,.auth.solo{background:var(--papel)}
-.kx-bg::before{background:linear-gradient(90deg,var(--palco) 0%,rgba(7,5,11,.92) 30%,rgba(7,5,11,.45) 62%,rgba(7,5,11,.25) 100%),linear-gradient(0deg,var(--palco) 0%,transparent 35%)}
-@media (max-width:1000px){.kx-bg::before{background:linear-gradient(180deg,rgba(7,5,11,.3) 0%,rgba(7,5,11,.85) 38%,var(--palco) 70%)}}
-.kcov{background:linear-gradient(140deg,var(--superficie-2),var(--papel))}
-.kcont-thumb{background:linear-gradient(140deg,var(--superficie-2),var(--papel))}
-.tposter{background:linear-gradient(160deg,var(--superficie-2),var(--papel))}
 .cert,.mbadge.is-on{background:var(--superficie)}
 .kpts,.lart-call{background:var(--superficie);border-color:var(--linha-2)}
 .lart-call.is-importante{border-color:var(--linha-2);box-shadow:inset 3px 0 0 var(--tinta-2)}
-/* sombras: neutras */
-.video{box-shadow:var(--sombra),0 0 0 1px var(--linha)}
-.tcard3:hover,.tcard3:focus-visible,.ccard:hover,.ccard:focus-visible,.ktrk:hover,.ktrk:focus-visible{border-color:var(--tinta-3);box-shadow:var(--sombra)}
 .avatar{background:var(--rebaixo)!important;color:var(--tinta)!important;box-shadow:none;border:1px solid var(--linha-2)!important}
 /* ícones, etiquetas e marcadores decorativos: apoio */
 .pill,.mtag{background:var(--rebaixo);color:var(--tinta-2)}
@@ -1164,7 +1156,3 @@ body{background:var(--papel)}
 .btn-ghost:hover,.menu .pop a:hover,.menu .pop button:hover{background:var(--rebaixo);color:var(--tinta)}
 /* progresso é estado, não ação: apoio */
 .pbar i,.bar i,.mbar i{background:var(--tinta-2)}
-.khero,.kdash{background:linear-gradient(180deg,var(--superficie-2),var(--superficie));box-shadow:none}
-.vcover{background:linear-gradient(135deg,var(--superficie-2) 0%,var(--papel) 100%)}
-.vc-flow circle{fill:var(--superficie-2)}
-.kglow::before{display:none}
