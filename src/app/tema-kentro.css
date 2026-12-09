@@ -1164,3 +1164,4 @@ h1{font-weight:700} h2,h3,h4{font-weight:650}
 .dosteps li::before,.steps i.on{background:var(--rebaixo);color:var(--tinta)}
 .res-snip mark{background:var(--accent-suave)}
 .ml-ico.on{color:var(--sobre-cor)}
+.vc-flow circle:last-child{stroke:var(--accent-tx);fill:var(--accent-tx)}
